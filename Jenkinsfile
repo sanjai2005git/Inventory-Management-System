@@ -4,7 +4,6 @@ pipeline {
     environment {
         DOCKER_IMAGE = 'inventory-management'
         DOCKER_REGISTRY = 'docker.io'
-        DOCKER_REGISTRY_CREDS = credentials('docker-hub-credentials')
     }
 
     stages {
@@ -16,13 +15,13 @@ pipeline {
 
         stage('Build') {
             steps {
-                sh 'mvn clean package -DskipTests'
+                bat 'mvn clean package -DskipTests'
             }
         }
 
         stage('Test') {
             steps {
-                sh 'mvn test'
+                bat 'mvn test'
             }
             post {
                 always {
@@ -37,14 +36,29 @@ pipeline {
             }
             steps {
                 script {
-                    def imageTag = "${env.DOCKER_REGISTRY_CREDS_USR}/${env.DOCKER_IMAGE}:${env.BUILD_NUMBER}"
-                    def latestTag = "${env.DOCKER_REGISTRY_CREDS_USR}/${env.DOCKER_IMAGE}:latest"
+                    def imageTag = "inventory-management:${env.BUILD_NUMBER}"
+                    def latestTag = "inventory-management:latest"
                     
-                    docker.build(imageTag, "-t ${imageTag} -t ${latestTag} .")
+                    bat "docker build -t ${imageTag} -t ${latestTag} ."
                     
-                    sh "echo \${DOCKER_REGISTRY_CREDS_PSW} | docker login -u ${env.DOCKER_REGISTRY_CREDS_USR} --password-stdin"
-                    sh "docker push ${imageTag}"
-                    sh "docker push ${latestTag}"
+                    bat "docker tag inventory-management:${env.BUILD_NUMBER} sanjai2005git/${env.DOCKER_IMAGE}:${env.BUILD_NUMBER}"
+                    bat "docker tag inventory-management:latest sanjai2005git/${env.DOCKER_IMAGE}:latest"
+                }
+            }
+        }
+
+        stage('Docker Push') {
+            when {
+                branch 'main'
+            }
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'docker-hub-credentials', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                    script {
+                        bat 'docker login -u %DOCKER_USER% -p %DOCKER_PASS%'
+                        bat "docker push sanjai2005git/inventory-management:${env.BUILD_NUMBER}"
+                        bat "docker push sanjai2005git/inventory-management:latest"
+                        bat 'docker logout'
+                    }
                 }
             }
         }
@@ -55,9 +69,8 @@ pipeline {
             }
             steps {
                 withCredentials([file(credentialsId: 'kubeconfig-staging', variable: 'KUBECONFIG')]) {
-                    sh 'kubectl apply -f k8s/ -n staging'
-                    sh 'kubectl set image deployment/inventory-management-deployment inventory-management=${DOCKER_REGISTRY_CREDS_USR}/${env.DOCKER_IMAGE}:${BUILD_NUMBER} --namespace=staging'
-                    sh 'kubectl rollout status deployment/inventory-management-deployment -n staging'
+                    bat 'kubectl apply -f k8s/ -n staging'
+                    bat 'kubectl set image deployment/inventory-management-deployment inventory-management=sanjai2005git/inventory-management:%BUILD_NUMBER% --namespace=staging'
                 }
             }
         }
@@ -69,27 +82,19 @@ pipeline {
             steps {
                 input message: 'Deploy to Production?', ok: 'Deploy'
                 withCredentials([file(credentialsId: 'kubeconfig-production', variable: 'KUBECONFIG')]) {
-                    sh 'kubectl apply -f k8s/ -n production'
-                    sh 'kubectl set image deployment/inventory-management-deployment inventory-management=${DOCKER_REGISTRY_CREDS_USR}/${env.DOCKER_IMAGE}:${BUILD_NUMBER} --namespace=production'
-                    sh 'kubectl rollout status deployment/inventory-management-deployment -n production'
+                    bat 'kubectl apply -f k8s/ -n production'
+                    bat 'kubectl set image deployment/inventory-management-deployment inventory-management=sanjai2005git/inventory-management:%BUILD_NUMBER% --namespace=production'
                 }
             }
         }
     }
 
     post {
-        always {
-            cleanWs()
+        success {
+            echo 'Pipeline completed successfully!'
         }
         failure {
-            emailext subject: "Jenkins Build Failed: ${env.JOB_NAME}",
-                     body: "Build ${env.BUILD_NUMBER} failed. Check console output.",
-                     to: 'admin@example.com'
-        }
-        success {
-            emailext subject: "Jenkins Build Success: ${env.JOB_NAME}",
-                     body: "Build ${env.BUILD_NUMBER} succeeded!",
-                     to: 'admin@example.com'
+            echo 'Pipeline failed. Check logs for details.'
         }
     }
 }

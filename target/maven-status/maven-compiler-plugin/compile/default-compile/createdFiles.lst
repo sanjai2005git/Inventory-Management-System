@@ -1,0 +1,7 @@
+com\inventory\model\InventoryItem.class
+com\inventory\repository\InventoryRepository.class
+com\inventory\model\StockUpdateResult.class
+com\inventory\service\InventoryService$1.class
+com\inventory\service\InventoryService.class
+com\inventory\InventoryApplication.class
+com\inventory\model\StockChangeType.class

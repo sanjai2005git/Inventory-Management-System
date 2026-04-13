@@ -18,6 +18,7 @@ spec:
     spec:
       containers:
       - name: inventory-management
+        imagePullPolicy: Never
         image: inventory-management:latest
         ports:
         - containerPort: 8080

@@ -1,0 +1,10 @@
+com\inventory\service\InventoryServiceTest.class
+com\inventory\service\InventoryServiceTest$SaleTests.class
+com\inventory\service\InventoryServiceTest$ConcurrentOperationsTests.class
+com\inventory\service\InventoryServiceTest$ReturnTests.class
+com\inventory\service\InventoryServiceTest$ErrorHandlingTests.class
+com\inventory\service\InventoryServiceTest$AdjustmentTests.class
+com\inventory\service\InventoryServiceTest$LowStockDetectionTests.class
+com\inventory\service\InventoryServiceTest$StockRemovalTests.class
+com\inventory\service\InventoryServiceTest$EdgeCaseTests.class
+com\inventory\service\InventoryServiceTest$StockAdditionTests.class
